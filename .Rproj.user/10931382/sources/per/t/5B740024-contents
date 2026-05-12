@@ -1,0 +1,78 @@
+---
+title: "Economía Argentina"
+author: "Franco Valentin Gonzalez"
+date: today
+format: html
+---
+
+```{r}
+#| include: false
+library(tidyverse)
+library(httr2)
+library(scales)
+```
+
+## Tipo de cambio oficial (BCRA)
+
+```{r}
+# Consulta a la API del BCRA — últimos 12 meses
+hasta <- Sys.Date()
+desde <- hasta - 365
+
+url <- paste0(
+  "https://api.bcra.gob.ar/estadisticas/v2.0/datosvariable/4/",
+  desde, "/", hasta
+) 
+
+dolar <- request(url) |>
+  req_headers(Accept = "application/json") |>
+  req_perform() |>
+  resp_body_json(simplifyVector = TRUE) |>
+  pluck("results") |>
+  as_tibble() |>
+  mutate(fecha = as.Date(fecha), valor = as.numeric(valor))
+
+dolar
+```
+
+## Gráfico 1 — Evolución del dólar
+
+```{r}
+ggplot(dolar, aes(x = fecha, y = valor)) +
+  geom_line(color = "#185FA5", linewidth = 1) +
+  geom_area(fill = "#185FA5", alpha = 0.1) +
+  scale_y_continuous(labels = label_dollar(prefix = "$", big.mark = ".")) +
+  scale_x_date(date_breaks = "2 months", date_labels = "%b %Y") +
+  labs(
+    title    = "Tipo de cambio oficial USD/ARS",
+    subtitle = "Últimos 12 meses — Fuente: BCRA",
+    x = NULL,
+    y = "ARS por USD"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+```
+
+## Gráfico 2 — Variación mensual
+
+```{r}
+dolar |>
+  mutate(mes = floor_date(fecha, "month")) |>
+  group_by(mes) |>
+  summarise(valor = mean(valor)) |>
+  mutate(variacion = (valor / lag(valor) - 1) * 100) |>
+  filter(!is.na(variacion)) |>
+  ggplot(aes(x = mes, y = variacion, fill = variacion > 0)) +
+  geom_col(show.legend = FALSE) +
+  scale_fill_manual(values = c("#3B6D11", "#A32D2D")) +
+  scale_x_date(date_breaks = "2 months", date_labels = "%b %Y") +
+  scale_y_continuous(labels = label_percent(scale = 1, suffix = "%")) +
+  labs(
+    title    = "Variación mensual del dólar oficial",
+    subtitle = "Fuente: BCRA",
+    x = NULL,
+    y = "Variación %"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+```

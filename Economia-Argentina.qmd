@@ -1,0 +1,6 @@
+---
+title: "Economia Argentina"
+author: "Franco Valentin Gonzalez"
+format: html
+editor: visual
+---

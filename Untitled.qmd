@@ -1,0 +1,64 @@
+---
+title: "Economia Argentina"
+author: "Franco Valentin Gonzalez"
+format:
+  html:
+    toc: true
+editor: visual
+---
+
+```{r}
+#| include: false
+library(tidyverse)
+library(scales)
+```
+
+```{r}
+dolar<- tibble(
+  fecha = seq(as.Date("2024-1-1"), as.Date("2025-12-1"), by ="month"),
+  valor = c(808,827,858,885,904,924,942,945,951, 970, 1005, 1050,
+            1065, 1075, 1083, 1090, 1095, 1098, 1100, 1104, 1108, 1112, 1115, 1118)
+)
+
+dolar
+```
+
+## Gráfico 1 — Evolución del dólar
+
+```{r}
+ggplot(dolar,aes(x = fecha, y= valor)) +
+  geom_line(color="#185FA5", linewidth = 1) +
+  geom_area(fill ="#185FA5", alpha=0.1) +
+  scale_y_continuous(labels= label_dollar(prefix = "$", big.mark = "," )) +
+  scale_x_date(date_breaks = "2 months",date_labels = "%b %Y") +
+  labs(
+    title = "Tipo de cambio oficial USD/ARS",
+    subtitle ="2024 - 2025 - Fuente = BCRA",
+    x = NULL,
+    y = "ARS por USD"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1 ))
+
+```
+
+## Gráfico 2 — Variación mensual
+
+```{r}
+dolar|>
+  mutate(variacion = (valor/ lag(valor) - 1)*100) |>
+  filter(!is.na(variacion)) |>
+  ggplot2::ggplot(aes(x = fecha, y = variacion, fill = variacion > 0)) +
+  geom_col(show.legend = FALSE) +
+  scale_fill_manual(values = c("TRUE" = "#3B6D11", "FALSE" = "#A32D2D")) +
+  scale_x_date(date_breaks = "2 months", date_labels = "%b %Y") +
+  scale_y_continuous(labels = scales::label_percent(scale = 1, suffix ="%" )) +
+  labs(
+    title = "Variación mensual del dólar oficial ",
+    subtitle = "2024 - 2025 - Fuente : BCRA",
+    x = NULL,
+    y = "Variacion %"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = ggplot2::element_text(angle = 30,hjust = 1 ))
+```
